@@ -218,7 +218,9 @@ body.buka .kupu-wrap,body.buka .bunga-wrap{opacity:1}
 .kp svg{width:100%;height:100%;display:block;overflow:visible}
 .kp .sayap{transform-box:fill-box;transform-origin:center}
 .bg{position:absolute;top:var(--y);left:var(--l);width:var(--s);height:var(--s);will-change:transform,opacity;opacity:0}
-.bg .sw,.bg .pt{width:100%;height:100%}
+.bg .sw,.bg .pt,.bg .px{width:100%;height:100%}
+.bg .pt{transform-style:preserve-3d}
+.bg.dof{filter:blur(1.3px)}
 .bg svg{width:100%;height:100%;display:block;overflow:visible}
 @keyframes terbang{from{transform:translate(var(--x0),var(--y0))}to{transform:translate(var(--x1),var(--y1))}}
 @keyframes melayang{0%,100%{transform:translate(0,0)}22%{transform:translate(16px,-28px)}48%{transform:translate(-12px,8px)}74%{transform:translate(14px,-20px)}}
@@ -226,8 +228,11 @@ body.buka .kupu-wrap,body.buka .bunga-wrap{opacity:1}
 @keyframes kepak{0%{transform:scaleX(1)}9%{transform:scaleX(.2)}18%{transform:scaleX(1)}27%{transform:scaleX(.2)}36%{transform:scaleX(1)}45%{transform:scaleX(.28)}54%{transform:scaleX(1)}100%{transform:scaleX(1)}}
 @keyframes jatuh{0%{transform:translateY(0);opacity:0}12%{opacity:.95}86%{opacity:.95}100%{transform:translateY(var(--fall));opacity:0}}
 @keyframes ayun{from{transform:translateX(calc(var(--a)*-1))}to{transform:translateX(var(--a))}}
-@keyframes putar{from{transform:rotateZ(var(--r0)) rotateX(0deg) rotateY(0deg)}to{transform:rotateZ(calc(var(--r0) + 320deg)) rotateX(380deg) rotateY(300deg)}}
-.bg .sw{perspective:90px}
+/* kelopak jatuh: bergoyang & berbalik pelan (bukan muter terus), sisi menggelap saat miring */
+@keyframes flutZ{0%,100%{transform:rotateZ(calc(var(--r0) - 42deg))}50%{transform:rotateZ(calc(var(--r0) + 42deg))}}
+@keyframes flutY{0%,100%{transform:rotateY(-68deg) rotateX(18deg)}25%{transform:rotateY(0deg) rotateX(-22deg)}50%{transform:rotateY(68deg) rotateX(18deg)}75%{transform:rotateY(0deg) rotateX(-22deg)}}
+@keyframes shade{0%,50%,100%{opacity:.5}25%,75%{opacity:0}}
+.bg .sw{perspective:160px}
 @media (prefers-reduced-motion:no-preference){
 .kp{animation:terbang var(--d) linear var(--dl) infinite}
 .kp .ml{animation:melayang var(--g) ease-in-out infinite}
@@ -235,7 +240,9 @@ body.buka .kupu-wrap,body.buka .bunga-wrap{opacity:1}
 .kp .sayap{animation:kepak var(--f) ease-in-out infinite}
 .bg{animation:jatuh var(--d) linear var(--dl) infinite}
 .bg .sw{animation:ayun var(--w) ease-in-out var(--dl) infinite alternate}
-.bg .pt{animation:putar var(--sp) linear infinite}}
+.bg .pt{animation:flutZ var(--sp) ease-in-out infinite}
+.bg .px{animation:flutY var(--sp2) ease-in-out infinite;animation-delay:var(--dp)}
+.bg .sd{animation:shade var(--sp2) ease-in-out infinite;animation-delay:var(--dp)}}
 @media (prefers-reduced-motion:reduce){.kupu-wrap,.bunga-wrap{display:none}}
 /* ===== Bunga di bingkai + kupu-kupu hinggap ===== */
 .bingkai{position:relative;isolation:isolate}
@@ -467,8 +474,9 @@ body{background-color:var(--page);background-image:radial-gradient(900px 600px a
       var d='<svg id="defs3d" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>';
       FC.forEach(function(C,c){
         d+='<radialGradient id="pg'+c+'" cx=".5" cy="1" r="1.05"><stop offset="0" stop-color="'+C[2]+'"/><stop offset=".55" stop-color="'+C[1]+'"/><stop offset="1" stop-color="'+C[0]+'"/></radialGradient>'
-         +'<radialGradient id="pp'+c+'" cx=".32" cy=".28" r=".95"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="'+C[0]+'"/><stop offset=".8" stop-color="'+C[1]+'"/><stop offset="1" stop-color="'+C[2]+'"/></radialGradient>';
+         +'<linearGradient id="pp'+c+'" x1=".5" y1="1" x2=".5" y2="0"><stop offset="0" stop-color="#fbf3e2"/><stop offset=".35" stop-color="'+C[0]+'"/><stop offset=".8" stop-color="'+C[1]+'"/><stop offset="1" stop-color="'+C[2]+'"/></linearGradient>';
       });
+      d+='<radialGradient id="ph" cx=".35" cy=".3" r=".65"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
       KEM.forEach(function(k,t){d+='<radialGradient id="kt'+t+'" cx=".5" cy=".92" r="1"><stop offset="0" stop-color="'+k[1]+'"/><stop offset=".6" stop-color="'+k[0]+'"/><stop offset="1" stop-color="#fff"/></radialGradient>';});
       d+='<radialGradient id="pc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#e0a93a"/><stop offset="1" stop-color="#8a5a10"/></radialGradient></defs></svg>';
       document.body.insertAdjacentHTML("afterbegin",d);
@@ -477,7 +485,12 @@ body{background-color:var(--page);background-image:radial-gradient(900px 600px a
       var C=FC[c];
       if(t==="b"){var pet="";[0,72,144,216,288].forEach(function(a){pet+='<path d="M0 0C-5.5-4-5.5-11 0-12.5C5.5-11 5.5-4 0 0Z" transform="rotate('+a+')"/>';});
         return '<svg viewBox="-13 -13 26 26"><g fill="url(#pg'+c+')" stroke="'+C[2]+'" stroke-width=".5" stroke-opacity=".7">'+pet+'</g><circle r="2.4" fill="url(#pc)"/></svg>';}
-      return '<svg viewBox="0 0 20 26"><path d="M10 1C18 7 20 17 10 25C0 17 2 7 10 1Z" fill="url(#pp'+c+')" stroke="'+C[2]+'" stroke-width=".5" stroke-opacity=".7"/><path d="M10 5C13.2 10 13.2 16 10 21" fill="none" stroke="#fff" stroke-width="1" stroke-opacity=".5" stroke-linecap="round"/></svg>';
+      var P="M12 3C14 .5 17 1.5 20 4C24 8 24 16 19 22C16 26 13 27 12 27C11 27 8 26 5 22C0 16 0 8 4 4C7 1.5 10 .5 12 3Z";
+      return '<svg viewBox="-1 -1 26 30"><path d="'+P+'" fill="url(#pp'+c+')" stroke="'+C[2]+'" stroke-width=".45" stroke-opacity=".6"/>'
+        +'<path d="M12 26C12 18 12 10 12 5M12 24C9 19 6 14 5 9M12 24C15 19 18 14 19 9M12 25C8 21 4 17 2.5 12M12 25C16 21 20 17 21.5 12" fill="none" stroke="'+C[2]+'" stroke-width=".35" stroke-opacity=".38" stroke-linecap="round"/>'
+        +'<path d="'+P+'" fill="url(#ph)"/>'
+        +'<path d="M4 4C7 1.5 10 .5 12 3C14 .5 17 1.5 20 4" fill="none" stroke="#fff" stroke-width=".9" stroke-opacity=".6" stroke-linecap="round"/>'
+        +'<path class="sd" d="'+P+'" fill="#3a1a12"/></svg>';
     }
     /* mawar 3D: kelopak berlapis, gradien kedalaman + cahaya dari kiri atas + bayangan antar lapisan */
     function mawar(i,c){
@@ -559,14 +572,14 @@ body{background-color:var(--page);background-image:radial-gradient(900px 600px a
         bing.insertBefore(hs,bing.firstChild);
       }
       /* kelopak bunga: tersebar di sepanjang halaman, jatuh pelan dari titik masing-masing */
-      var FALL=720,NB=Math.min(150,Math.round(Math.max(120,Math.round(H/36))*DF));NB=RM?0:Math.round(NB*(LOW?.5:1));
+      var FALL=820,NB=Math.min(90,Math.round(Math.max(60,Math.round(H/60))*DF));NB=RM?0:Math.round(NB*(LOW?.5:1));
       bw=document.createElement("div");bw.className="bunga-wrap";bw.setAttribute("aria-hidden","true");
       for(var i=0;i<NB;i++){
         var y=Math.round((H-FALL-40)*i/(NB-1)+((i*37)%60)-20); if(y<0)y=0;
-        var l=((i*61.8)%88)+4,s=13+((i*7)%10),d=18+((i*5)%9);
+        var l=((i*61.8)%88)+4,s=17+((i*7)%15),d=13+((i*5)%9);
         var el=document.createElement("div");el.className="bg";
-        el.style.cssText="--y:"+y+"px;--l:"+l.toFixed(1)+"%;--s:"+s+"px;--d:"+d+"s;--dl:-"+((i*3.7)%d).toFixed(1)+"s;--a:"+(16+(i*5)%20)+"px;--w:"+(3.4+(i*7)%20/10).toFixed(1)+"s;--fall:"+FALL+"px";
-        el.innerHTML='<div class="sw"><div class="pt" style="--r0:'+((i*47)%360)+'deg;--sp:'+(5+(i*3)%6)+'s">'+bungaSvg(i%2?"p":"b",i%3)+'</div></div>';
+        el.style.cssText="--y:"+y+"px;--l:"+l.toFixed(1)+"%;--s:"+s+"px;--d:"+d+"s;--dl:-"+((i*3.7)%d).toFixed(1)+"s;--a:"+(24+(i*5)%36)+"px;--w:"+(3.2+(i*7)%20/10).toFixed(1)+"s;--fall:"+FALL+"px";if(i%7===0){el.className+=" dof";}
+        el.innerHTML='<div class="sw"><div class="pt" style="--r0:'+((i*47)%60-30)+'deg;--sp:'+(4+(i*3)%5)+'s"><div class="px" style="--sp2:'+(3.2+(i*5)%9/2).toFixed(1)+'s;--dp:-'+((i*1.7)%5).toFixed(1)+'s">'+bungaSvg(i%6===0?"b":"p",i%3)+'</div></div></div>';
         bw.appendChild(el);
       }
       document.body.appendChild(bw);
